@@ -3,7 +3,7 @@
    새 기능이 들어간 버전만 여기에 한 줄씩 추가한다 (단순 오류 수정은 같은 버전 파일을 바꾼다) */
 const DL_APP=[{v:'v0.4.6',d:'2026-12-24',t:'설치형 앱 공개 (홈 화면 아이콘 · 전체 화면)',app:1},{v:'v0.1',d:'2026-12-20 이전',t:'웹판 홈 화면 바로가기',app:0}];
 const DL_VERS=[
- {v:'v0.4.6',d:'2026-12-24',t:'TV 화면 바로보기 및 스크립트 추가',dir:''},
+ {v:'v0.4.6',d:'2026-12-24',t:'TV 화면 바로보기 및 스크립트 추가',dir:'dl/v0.4.6/'},
  {v:'v0.1',d:'2026-12-20 이전',t:'공개 · 최초 아이디어 구현',dir:''}];
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});
 function appInstall(){const m=$('dlAppMsg'),say=t=>{if(m){m.hidden=false;m.textContent=t}};
@@ -29,5 +29,3 @@ function appInstall(){const m=$('dlAppMsg'),say=t=>{if(m){m.hidden=false;m.textC
    pr.textContent=m.name+' 저장 완료 ('+(m.size/1048576).toFixed(0)+'MB) · 압축을 풀고 DADAM_Note_Setup 파일을 실행하세요.'}
   catch(e){pr.textContent='받기 실패: '+e.message}}
 }})();
-/* 새 주소에는 PC판 파일이 아직 없으므로 받기 버튼을 눌리지 않게 둔다 */
-for(const b of document.querySelectorAll('button,a'))if(/최신 PC판 받기/.test(b.textContent)){b.textContent='PC판 준비 중';b.style.cssText+=';opacity:.5;pointer-events:none';b.setAttribute('aria-disabled','true')}
