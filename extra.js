@@ -1581,7 +1581,7 @@ async function docText(f){
 
  /* ② 요약 템플릿 */
  const TPL={
-  general:{name:'일반 회의록',heads:['요약 (5줄 이내)','결정사항 (숫자·날짜는 그대로)','할 일 (표: 할 일 | 담당 | 기한)','다음 안건','보류·추가 확인 필요사항']},
+  general:{name:'일반 회의록',heads:['회의 주제 (한 줄)','요약 (5줄 이내)','결정사항 (숫자·날짜는 그대로)','할 일 (표: 할 일 | 담당 | 기한)','다음 안건','보류·추가 확인 필요사항']},
   qa:{name:'문답서',heads:['문답(질문→답변 순서대로)','답변이 불명확하거나 추가 확인할 사항']},
   inspect:{name:'대면조사 회의록',heads:['조사 개요(일시·참석자·대상)','확인된 사실관계(금액·날짜 포함)','회사 소명 요지','추가 요청자료','제출기한·후속 일정','검토 의견(쟁점)']},
   custom:{name:'나만의 템플릿',heads:null}
@@ -2096,7 +2096,12 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;let n=0;
   show('유튜브 챕터 (설명란에 붙여 넣기)',['※ 첫 줄은 00:00, 각 10초 이상, 3개 이상 — 유튜브 챕터 규칙에 맞췄어요. 제목은 많이 나온 낱말이라 다듬어 주세요.','',...out.map(c=>T(c.t)+' '+c.title)].join('\n'),p)}
 
  const bar=make('div',undefined,'tplchips');bar.style.marginTop='4px';
- for(const [t,tip,f] of [['✅ 검수','숫자·결정·담당·기한 4대 항목을 스크립트와 대조',check]]){
+ // ⑤ 할 일(액션 아이템)만 뽑기 — 내 PC에서만
+ function todos(){const p=current;if(!p)return;const n=p.notes||'';if(!n.trim())return st('먼저 「AI 요약」으로 회의록을 만들어 주세요.');
+  const td=todoOf(n);if(!td.length)return st('회의록에서 할 일을 찾지 못했어요. 일반 회의록 템플릿으로 요약하면 할 일 표가 생깁니다.');
+  const c=v=>String(v||'미정').replace(/\|/g,'/').replace(/\t/g,' ');
+  show('할 일만 ('+td.length+'개)',['| 할 일 | 담당 | 기한 |','|---|---|---|',...td.map(x=>'| '+c(x.t)+' | '+c(x.who)+' | '+c(x.due)+' |')].join('\n'),p)}
+ for(const [t,tip,f] of [['✅ 검수','숫자·결정·담당·기한 4대 항목을 스크립트와 대조',check],['📌 할 일만','회의록에서 할 일·담당·기한만 표로 (엑셀·노션에 붙여넣기)',todos]]){
   const b=make('button',t,'tplchip');b.type='button';b.title=tip;b.onclick=()=>Promise.resolve().then(f).catch(e=>st(e.message));bar.append(b)}
  sumBtn.after(bar);
 })();
