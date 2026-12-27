@@ -17,7 +17,9 @@ function appInstall(){const m=$('dlAppMsg'),say=t=>{if(m){m.hidden=false;m.textC
  const ib=$('dlApp');if(ib)ib.onclick=appInstall;
  for(const x of DL_VERS){const r=make('div',undefined,'dlv');r.append(make('span',x.v,'dlvv'),make('span',x.d,'dlvd'),make('span',x.t,'dlvt'));
   if(x.dir){const a=make('a','⬇ zip 받기','dlva');a.href='#';a.onclick=e=>{e.preventDefault();dlZip(x)};r.append(a)}else r.append(make('span','다운로드 없음','dlvn'));box.append(r)}
- const btn=$('dlPc');if(btn)btn.onclick=()=>dlZip(DL_VERS.find(x=>x.dir));
+ const btn=$('dlPc'),LAT=DL_VERS.find(x=>x.dir);if(btn)btn.onclick=()=>dlZip(LAT);
+ {const pv=$('dlPcVer');if(pv&&LAT)pv.textContent=LAT.v}
+ if(btn&&/[?&]auto=1/.test(location.search))setTimeout(()=>dlZip(LAT),300);
  async function dlZip(x){const pr=$('dlProg');pr.hidden=false;
   try{const m=await (await fetch(BASE+x.dir+'manifest.json',{cache:'no-cache'})).json();const bufs=[];let got=0;
    for(const [i,n] of m.parts.entries()){const r=await fetch(BASE+x.dir+n);if(!r.ok)throw new Error('조각 '+(i+1)+' 응답 '+r.status);const rd=r.body.getReader();
