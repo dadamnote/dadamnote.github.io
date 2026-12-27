@@ -212,16 +212,20 @@ function gateStart(){
   if(saved&&allowed(saved.email)){const ip=await myIp();if(!ip||!saved.ip||ip===saved.ip){unlock(saved.email);return}}
   showGate(saved?.email||'');
  })();
- function showGate(prefill){
-  const g=document.createElement('div');g.id='gate';
+ function showGate(prefill){ // 첫 화면: 로그인(허용된 계정 → 웹판) · 그 외 → 다운로드 페이지
+  const DL='./download.html',g=document.createElement('div');g.id='gate';
   g.innerHTML='<div class="gatebox"><span class="brand-logo gatelogo" role="img" aria-label="다담노트"></span>'+
-   '<h2>로그인</h2><p>허용된 구글(Gmail) 계정으로만 사용할 수 있습니다.</p>'+
+   '<img class="gatemic" src="./img/cover_mic.webp" alt="" draggable="false">'+
    '<input id="gateEmail" type="email" autocomplete="email" placeholder="ooo@gmail.com">'+
-   '<div id="gateGoogle"></div><button id="gateBtn" class="primary">구글 메일로 로그인</button><p id="gateMsg" class="gatemsg"></p></div>';
+   '<div id="gateGoogle"></div><button id="gateBtn" class="primary">로그인 (허용된 계정)</button><p id="gateMsg" class="gatemsg"></p>'+
+   '<a id="gateDl" class="gatedl" href="'+DL+'">💻 PC판 다운로드</a><p id="gateSec" class="gatesec"></p></div>';
   document.body.appendChild(g);
-  const input=g.querySelector('#gateEmail'), msg=g.querySelector('#gateMsg'), btn=g.querySelector('#gateBtn');input.value=prefill;input.focus();
+  const st=document.createElement('style');st.textContent='#gate{background:#fffdf6}.gatebox{padding:22px 22px 16px}.gatemic{width:96px;height:96px;margin:10px auto 0;display:block;border-radius:50%}.gatebox input{margin:12px 0 8px}.gatedl{display:block;margin:10px 0 0;padding:8px;border:1px solid #5a3a32;border-radius:999px;color:#5a3a32;text-decoration:none;font-size:13px}.gatesec{font-size:11px;color:#8a7a72;margin:6px 0 0;min-height:1.2em}';document.head.appendChild(st);
+  const input=g.querySelector('#gateEmail'), msg=g.querySelector('#gateMsg'), btn=g.querySelector('#gateBtn'), sec=g.querySelector('#gateSec');input.value=prefill;
+  let end=Date.now()+10000,hold=!!prefill;const tick=setInterval(()=>{if(!document.getElementById('gate'))return clearInterval(tick);if(hold){sec.textContent='';return}const n=Math.ceil((end-Date.now())/1000);if(n<=0){clearInterval(tick);location.replace(DL);return}sec.textContent=n+'초 뒤 다운로드 페이지로 이동해요'},250);
+  for(const t of ['focusin','keydown','pointerdown'])g.addEventListener(t,()=>{hold=true;sec.textContent=''});
   const fail=t=>{msg.textContent=t};
-  const check=()=>{const e=norm(input.value);if(!/^[^@\s]+@gmail\.com$/.test(e)){fail('구글 메일 주소(ooo@gmail.com)를 입력하세요.');return null}if(!allowed(e)){fail('접속이 허용되지 않은 이메일입니다.');return null}return e};
+  const check=()=>{const e=norm(input.value);if(!/^[^@\s]+@gmail\.com$/.test(e)){fail('구글 메일 주소(ooo@gmail.com)를 입력하세요.');return null}if(!allowed(e)){fail('허용되지 않은 계정이에요. 잠시 후 다운로드 페이지로 이동합니다.');setTimeout(()=>location.replace(DL),2500);return null}return e};
   if(DADAM_GOOGLE_CLIENT_ID){ // 구글 계정으로 본인 확인(설정된 경우)
    const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
    s.onload=()=>{google.accounts.id.initialize({client_id:DADAM_GOOGLE_CLIENT_ID,auto_select:false,callback:async r=>{
