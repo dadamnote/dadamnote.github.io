@@ -1116,7 +1116,7 @@ for(const sec of document.querySelectorAll('section.media')){
  f.replaceChildren();f.className='dfoot';
  const brand=document.createElement('a');brand.className='fbrand';brand.href='https://dadamnote.github.io/';brand.target='_blank';brand.rel='noopener';brand.title='다담노트 웹판 열기 (새 탭)';brand.append(make('b','다담노트'),make('span',' DADAM Note','fen'));
  const yr=new Date().getFullYear(),cp=make('span','© '+(yr>2026?'2026–'+yr:'2026')+' ','fcopy');const jay=document.createElement('a');const ml=window.DADAM_CONTACT||'';if(ml)jay.href='mailto:'+ml;jay.textContent='Jay';jay.title=ml?ml+' 로 메일 보내기':'';cp.append(jay,document.createTextNode('. All rights reserved.'));
- f.append(brand,make('span',ver,'fver'),cp,make('span','※ 방송·영상의 녹음·스크립트는 개인 이용 목적으로만 쓸 수 있습니다 (사적·영리적 무단 배포 불가)','fwarn'));
+ f.append(brand,make('span',ver,'fver'),Object.assign(make('span','','fcopy visit'),{hidden:true}),cp,make('span','※ 방송·영상의 녹음·스크립트는 개인 이용 목적으로만 쓸 수 있습니다 (사적·영리적 무단 배포 불가)','fwarn'));
 })();
 
 /* ---------- 32. 각 화면 맨 아래 카드에 강조선 ---------- */
