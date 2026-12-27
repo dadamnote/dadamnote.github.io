@@ -1992,6 +1992,8 @@ setTimeout(()=>{const ib=$('importBtn'),mt=document.querySelector('.recrow .mtli
  document.addEventListener('contextmenu',e=>{if(!typing(e.target))e.preventDefault()},true);
  document.addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase(),c=e.ctrlKey||e.metaKey;
   if(k==='f12'||(c&&k==='u')||(c&&k==='s'&&!e.shiftKey)||(c&&e.shiftKey&&['i','j','c','k'].includes(k))||(e.metaKey&&e.altKey&&['i','j','c','u'].includes(k))){e.preventDefault();e.stopPropagation()}},true);
+ document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventDefault()},true);
+ const st=document.createElement('style');st.textContent='img{-webkit-user-drag:none;-webkit-touch-callout:none}';document.head.appendChild(st);
 })();
 
 /* ---------- 61. 떠 있는 막대 위치: 상단 메뉴의 마지막 버튼(다운로드) 바로 오른쪽, 같은 높이에서 시작 (휴대폰은 아래쪽) ---------- */
