@@ -2138,3 +2138,34 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;let n=0;
  const st=document.createElement('style');st.textContent='.top-actions:has(>#summary){flex-wrap:wrap;gap:4px}.top-actions:has(>#summary)>*{flex:none}.top-actions:has(>#summary) button{padding:6px 8px;white-space:nowrap}#recheck{display:none!important}#summary{background:#0f8a86!important;color:#fff!important;border-color:#0f8a86!important}#summary:hover{background:#0b7470!important}#ttsBtn,.ttsRate,.ttsgroup label:has(.ttsWho){display:none!important}';document.head.append(st)})();
 /* 요약 형식 칩 이름을 짧게 (한 줄에 들어가게, 내용은 그대로) */
 (()=>{const short=()=>{for(const b of document.querySelectorAll('.tplchips button'))if(b.textContent==='대면조사 회의록'){b.textContent='대면조사';b.title=b.title||'대면조사 회의록'}};short();new MutationObserver(short).observe(document.body,{childList:true,subtree:true})})();
+
+/* ---------- 54. 웹판 유튜브: 자막 붙여넣기(유튜브 「스크립트 표시」 복사 → 시각별 스크립트) · 줄 누르면 그 시각으로 · 재생 중인 줄 강조 ---------- */
+(()=>{if(isApp||typeof ytPanel==='undefined')return;
+ // 퍼가기 플레이어와 대화(시각 이동·지금 시각)할 수 있게
+ const _emb=ytEmbed;ytEmbed=u=>{const s=_emb(u);return s?s+'&enablejsapi=1&origin='+encodeURIComponent(location.origin):s};
+ const frame=()=>$('youtube')?.querySelector('iframe[src*="youtube"]');
+ let webT=-1;
+ addEventListener('message',e=>{if(!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname))return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(x){return}
+  const t=d?.info?.currentTime;if(typeof t==='number')webT=t});
+ const hello=()=>{const f=frame();if(f&&f.contentWindow)try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'dadam'}),'*')}catch(e){}};
+ setInterval(()=>{if(!$('youtube').hidden&&yt.segs.length)hello()},3000);
+ const _seek=ytSeek;ytSeek=t=>{if(yt.w)return _seek(t);const f=frame();if(!f)return;const c=(func,args)=>f.contentWindow.postMessage(JSON.stringify({event:'command',func,args}),'*');c('seekTo',[Number(t)||0,true]);c('playVideo',[])};
+ setInterval(()=>{if(yt.w||$('youtube').hidden||!yt.segs.length||webT<0)return;let at=-1;yt.segs.forEach((g,i)=>{if(g.start<=webT+.3)at=i});
+  ytPanel.querySelectorAll('.ytsRow').forEach((r,i)=>{const on=i===at;if(on&&!r.classList.contains('now')){const L=r.parentElement;L.scrollTo({top:r.offsetTop-L.offsetTop-L.clientHeight/3,behavior:'smooth'})}r.classList.toggle('now',on)})},800);
+ // 붙여넣은 유튜브 스크립트 읽기: 「0:12」 한 줄 + 글 한 줄, 또는 「0:12 글」 한 줄 (시각 없는 글은 한 덩어리)
+ const toSec=s=>s.split(':').reduce((a,x)=>a*60+Number(x),0);
+ window.dadamParseYtScript=txt=>{const L=String(txt||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[];const TS=/^(\d{1,2}:)?\d{1,2}:\d{2}$/,IN=/^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$/;let cur=null;
+  for(const l of L){if(TS.test(l)){cur={start:toSec(l),text:''};out.push(cur);continue}const m=l.match(IN);if(m){cur={start:toSec(m[1]),text:m[2]};out.push(cur);continue}
+   if(/^\d+\s*(초|분|시간)/.test(l))continue; // 화면 낭독용 시각 글자(예: 1분 2초)는 건너뜀
+   if(!cur){cur={start:0,text:''};out.push(cur)}cur.text=(cur.text?cur.text+' ':'')+l}
+  return out.filter(x=>x.text.trim()).map(x=>({start:x.start,text:x.text.replace(/\s+/g,' ').trim()}))};
+ const tools=ytPanel.querySelector('.ytsTools');const pb=make('button','📋 자막 붙여넣기','compact outline ytsPaste');pb.type='button';
+ pb.title='유튜브 영상 아래 「…더보기 → 스크립트 표시」를 모두 복사해 붙여 넣으면 시각별 스크립트로 바로 보여 줍니다 (외부 전송 없음)';tools.prepend(pb);
+ pb.onclick=()=>{const d=document.createElement('dialog');d.className='ask';const ta=document.createElement('textarea');ta.rows=8;ta.style.width='100%';ta.placeholder='0:00\n안녕하세요\n0:05\n오늘 회의를 시작하겠습니다';
+  const row=make('div',undefined,'askrow'),ok=make('button','표시하기','compact btn-json'),no=make('button','취소','compact outline');ok.type=no.type='button';row.append(ok,no);
+  d.append(make('p','유튜브 「스크립트 표시」 내용을 붙여 넣으세요'),ta,row);document.body.append(d);d.showModal();ta.focus();
+  no.onclick=()=>{d.close();d.remove()};
+  ok.onclick=()=>{const segs=window.dadamParseYtScript(ta.value);if(!segs.length){ta.focus();return}yt.segs=segs;yt.source='붙여넣은 유튜브 스크립트';ytPanel.hidden=false;
+   ytInfo(yt.source+' · '+segs.length+'줄 · 줄을 누르면 그 시각으로 이동');ytRender();d.close();d.remove()}};
+ const _web=ytWebVideo;ytWebVideo=url=>{_web(url);ytInfo('웹판은 유튜브 자막을 직접 못 가져와요. 영상 아래 「스크립트 표시」를 복사해 「📋 자막 붙여넣기」에 넣으면 바로 표시됩니다.');setTimeout(hello,2500)};
+})();
