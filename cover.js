@@ -8,9 +8,9 @@
  const L=[['tv','TV',TV],['radio','라디오',RD],['youtube','유튜브',im('08')],['webinar','웹세미나',im('09')],['review','스크립트 검토',im('04')],['log','회의 기록',im('02')]];
  const c=document.createElement('section');c.id='cover';c.hidden=true;c.setAttribute('aria-label','다담노트 첫 화면');
  c.innerHTML=`<div class="cvtop"><h1>다담노트</h1><p>오늘은 무엇을 적을까요?</p><img src="./img/emo/n20.webp" alt="" draggable="false"></div>
- <button type="button" class="cvrec"><span><img src="./img/cover_mic.webp" alt="" draggable="false"></span><b>눌러서 녹음 시작</b></button>
+ <div class="cvmid"><button type="button" class="cvrec"><span><img src="./img/cover_mic.webp" alt="" draggable="false"></span><b>눌러서 녹음 시작</b></button><div class="cvbtns"><button type="button" class="cvdl">📲 앱 다운로드</button><button type="button" class="cvweb">🌐 웹페이지로 이동</button></div><p class="cvsec" hidden></p><p class="cvmsg" role="status" hidden></p></div>
  <div class="cvgrid">${L.map(([k,t,i])=>`<button type="button" data-cv="${k}">${i}<span>${t}</span></button>`).join('')}</div>
- <div class="cvfoot"><div class="cvbtns"><button type="button" class="cvdl">📲 앱 다운로드</button><button type="button" class="cvweb">🌐 웹페이지로 이동</button></div><p class="cvsec" hidden></p><p class="cvmsg" role="status" hidden></p><p class="cvcnt" hidden></p></div>`;
+ <div class="cvfoot"><p class="cvcnt">Open Dec 20, 2026</p></div>`;
  document.body.append(c);
  let end=0,tick=0,hold=false;const sec=c.querySelector('.cvsec'),again=()=>{end=Date.now()+10000};
  const open=()=>{if(busy()||document.body.classList.contains('locked'))return false;c.hidden=false;document.documentElement.classList.add('cvon');c.scrollTop=0;hold=alone();again();clearInterval(tick);const run=()=>{if(document.hidden)again();const n=Math.ceil((end-Date.now())/1000);sec.hidden=hold;if(hold)return;if(n<=0)return web();sec.textContent=n+'초 뒤 웹페이지로 이동해요'};run();tick=setInterval(run,250);return true};
@@ -22,7 +22,7 @@
  const dl=c.querySelector('.cvdl'),msg=c.querySelector('.cvmsg');dl.hidden=alone();addEventListener('appinstalled',()=>dl.hidden=true);
  dl.onclick=()=>{hold=true;if(/KAKAOTALK/i.test(navigator.userAgent)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.origin+'/');return}$('dlApp').click()};
  new MutationObserver(()=>{const t=$('dlAppMsg').textContent;msg.textContent=t;msg.hidden=!t}).observe($('dlAppMsg'),{childList:true,characterData:true,subtree:true});
- const cnt=setInterval(()=>{const b=document.querySelectorAll('#visitCorner b');if(b.length<2)return;clearInterval(cnt);const p=c.querySelector('.cvcnt');p.textContent='오늘 '+b[0].textContent+' · 전체 '+b[1].textContent;p.hidden=false},400);
+ const cnt=setInterval(()=>{const b=document.querySelectorAll('#visitCorner b');if(b.length<2)return;clearInterval(cnt);const p=c.querySelector('.cvcnt');p.textContent='Open Dec 20, 2026 · Today '+b[0].textContent+' · Total '+b[1].textContent},400);
  addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.closest('.sidedock')&&b.textContent.trim()==='🏠'&&fit()&&open()){e.preventDefault();e.stopImmediatePropagation()}},true);
  if(!/[?&]install=1/.test(location.search)&&!open()){const o=new MutationObserver(()=>{if(!document.body.classList.contains('locked')){o.disconnect();open()}});if(document.body.classList.contains('locked'))o.observe(document.body,{attributes:true,attributeFilter:['class']})}
 })();
