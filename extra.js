@@ -2094,7 +2094,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;let n=0;
   show('유튜브 챕터 (설명란에 붙여 넣기)',['※ 첫 줄은 00:00, 각 10초 이상, 3개 이상 — 유튜브 챕터 규칙에 맞췄어요. 제목은 많이 나온 낱말이라 다듬어 주세요.','',...out.map(c=>T(c.t)+' '+c.title)].join('\n'),p)}
 
  const bar=make('div',undefined,'tplchips');bar.style.marginTop='4px';
- for(const [t,tip,f] of [['📨 받는 사람별','참석자용 전체 · 불참자용 5줄 · 담당자별 할 일 메일',audience],['🔁 지난 회의 비교','지난 회의 할 일 → 끝난 일·남은 일·새로 생긴 일',compare],['✅ 검수','숫자·결정·담당·기한 4대 항목을 스크립트와 대조',check]]){
+ for(const [t,tip,f] of [['✅ 검수','숫자·결정·담당·기한 4대 항목을 스크립트와 대조',check]]){
   const b=make('button',t,'tplchip');b.type='button';b.title=tip;b.onclick=()=>Promise.resolve().then(f).catch(e=>st(e.message));bar.append(b)}
  sumBtn.after(bar);
 })();
@@ -2135,6 +2135,6 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;let n=0;
 (()=>{const add=()=>{const d=$('sideDock'),t=d&&d.querySelector('.dktop');if(!t||t.querySelector('.dkfind'))return!!t;
   const b=make('button','🔍','dkbtn dkfind');b.type='button';b.title='찾기·바꾸기 (Ctrl+F · Ctrl+H) — 바꾸기는 스크립트 검토 화면에서';b.onclick=()=>window.dadamFind&&window.dadamFind(false);t.append(b);return true};
  if(!add()){let n=0;const iv=setInterval(()=>{if(add()||++n>20)clearInterval(iv)},300)}
- const st=document.createElement('style');st.textContent='.top-actions:has(>#summary){flex-wrap:wrap;gap:4px}.top-actions:has(>#summary)>*{flex:none}.top-actions:has(>#summary) button{padding:6px 8px;white-space:nowrap}#recheck{display:none!important}#ttsBtn,.ttsRate,.ttsgroup label:has(.ttsWho){display:none!important}';document.head.append(st)})();
+ const st=document.createElement('style');st.textContent='.top-actions:has(>#summary){flex-wrap:wrap;gap:4px}.top-actions:has(>#summary)>*{flex:none}.top-actions:has(>#summary) button{padding:6px 8px;white-space:nowrap}#recheck{display:none!important}#summary{background:#0f8a86!important;color:#fff!important;border-color:#0f8a86!important}#summary:hover{background:#0b7470!important}#ttsBtn,.ttsRate,.ttsgroup label:has(.ttsWho){display:none!important}';document.head.append(st)})();
 /* 요약 형식 칩 이름을 짧게 (한 줄에 들어가게, 내용은 그대로) */
 (()=>{const short=()=>{for(const b of document.querySelectorAll('.tplchips button'))if(b.textContent==='대면조사 회의록'){b.textContent='대면조사';b.title=b.title||'대면조사 회의록'}};short();new MutationObserver(short).observe(document.body,{childList:true,subtree:true})})();
