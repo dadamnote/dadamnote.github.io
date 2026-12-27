@@ -184,10 +184,8 @@ function reviewBar(){
  const btn=(t,cls,title,fn)=>{const b=make('button',t,'compact '+cls);b.type='button';b.title=title;b.onclick=fn;return b};
  bar.append(q,cnt,only,
   btn('🎯 정밀','btn-ai','[확인 필요] 구간만 더 큰 모델로 다시 받아씁니다 (내 PC에서 처리)',precise),
-  btn('🔎 누락','outline','소리는 있는데 스크립트가 빈 구간을 찾습니다',gapScan),
   btn('⭐ 표시','outline','중요 표시한 구간만 모아 봅니다',markView),
-  btn('👥 합치기','outline','같은 사람이 두 화자로 나뉘었을 때 하나로 합칩니다',mergeSpeakers),
-  btn('📋 문답서','outline','질문과 답변을 짝지어 문답 표로 정리합니다',qaView));
+  );
  const info=make('div','','rvinfo');info.id='rvInfo';
  $('segments').before(bar);bar.after(info);return bar;
 }
@@ -877,7 +875,7 @@ function replaceAllDialog(){
 /* ---------- 23. 찾기·바꾸기 떠 있는 창 (Ctrl+F / Ctrl+H, ESC 닫기) ---------- */
 (()=>{
  const bar=reviewBar(),q=bar.querySelector('.rvsearch');q.hidden=true;
- const open=make('button','🔍 찾기·바꾸기','compact outline');open.type='button';open.title='찾기 Ctrl+F · 바꾸기 Ctrl+H';q.after(open);
+ const open=make('button','🔍 찾기·바꾸기','compact outline');open.type='button';open.title='찾기 Ctrl+F · 바꾸기 Ctrl+H';window.dadamFind=rep=>show(rep);
  const w=make('div',undefined,'frwin');w.id='findWin';w.hidden=true;
  const tabs=make('div',undefined,'frtabs');const tF=make('button','찾기','on');const tR=make('button','바꾸기');tF.type=tR.type='button';
  const x=make('button','✕','frx');x.type='button';x.title='닫기 (ESC)';tabs.append(tF,tR,x);
@@ -891,8 +889,11 @@ function replaceAllDialog(){
  const btns=make('div',undefined,'frbtns');const B=(t,fn,cls='')=>{const b=make('button',t,cls);b.type='button';b.onclick=fn;btns.append(b);return b};
  const esc2=v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const rx=g=>{const f=fq.value;if(!f)return null;return new RegExp(word.checked?'(^|[\\s.,!?·])('+esc2(f)+')(?=$|[\\s.,!?·])':'()('+esc2(f)+')',g?'g':'')};
- const doFind=()=>{rv.q=fq.value.trim();rv.hit=-1;applyFilter();const n=$('segments').querySelectorAll('.seg.hit').length;msg.textContent=fq.value?(n?n+'개 발언에서 찾음':'찾지 못했습니다'):'';return n};
- const next=()=>{if(rv.q!==fq.value.trim())doFind();nextHit();const c=$('rvCount').textContent;if(c)msg.textContent=c};
+ const onRv=()=>!$('review').hidden;
+ // 검토 화면이 아니면 화면에 보이는 글자에서 찾기만 (바꾸기는 스크립트 검토 화면에서)
+ const pageFind=back=>{const f=fq.value;if(!f){msg.textContent='';return 0}const n=(document.querySelector('main')?.innerText||document.body.innerText).split(f).length-1;if(!n){msg.textContent='찾지 못했습니다';return 0}const sel=getSelection();if(!back&&sel.rangeCount&&w.contains(sel.anchorNode))sel.removeAllRanges();const ok=window.find&&window.find(f,false,!!back,true,false,false,false);msg.textContent=n+'곳'+(ok?'':' (화면에서 찾음)');fq.focus();return n};
+ const doFind=()=>{if(!onRv())return pageFind();rv.q=fq.value.trim();rv.hit=-1;applyFilter();const n=$('segments').querySelectorAll('.seg.hit').length;msg.textContent=fq.value?(n?n+'개 발언에서 찾음':'찾지 못했습니다'):'';return n};
+ const next=()=>{if(!onRv()){pageFind();return}if(rv.q!==fq.value.trim())doFind();nextHit();const c=$('rvCount').textContent;if(c)msg.textContent=c};
  const replaceOne=()=>{if(!current||!fq.value)return;if(rv.q!==fq.value.trim()||rv.hit<0){doFind();next();return}
   const rows=[...$('segments').querySelectorAll('.seg.hit')],row=rows[rv.hit],all=[...$('segments').querySelectorAll('.seg')],s=current.segments[all.indexOf(row)];
   if(!s)return;const r=rx(false);if(!r.test(s.text)){next();return}if(!s.original)s.original=s.text;s.text=s.text.replace(r,(m,a)=>a+rq.value);s.edited=true;editSave();
@@ -904,17 +905,17 @@ function replaceAllDialog(){
  const findAll=B('모두 찾기',doFind);B('다음 찾기',next,'frmain');const one=B('바꾸기',replaceOne),all=B('모두 바꾸기',replaceAll);
  const undo=B('되돌리기',()=>{if(!lastReplace)return;lastReplace.forEach(z=>z.s.text=z.text);lastReplace=null;editSave();renderReview();msg.textContent='되돌렸습니다';undo.hidden=true});undo.hidden=true;
  w.append(tabs,r1,r2,opt,btns,msg);document.body.append(w);
- const mode=rep=>{tF.classList.toggle('on',!rep);tR.classList.toggle('on',rep);r2.hidden=!rep;one.hidden=!rep;all.hidden=!rep;findAll.hidden=rep};
- const show=rep=>{if($('review').hidden)return;mode(rep);w.hidden=false;fq.focus();fq.select()};
- const close=()=>{w.hidden=true;rv.q='';applyFilter()};
+ const mode=rep=>{if(!onRv())rep=false;tR.hidden=!onRv();tF.classList.toggle('on',!rep);tR.classList.toggle('on',rep);r2.hidden=!rep;one.hidden=!rep;all.hidden=!rep;findAll.hidden=rep};
+ const show=rep=>{mode(rep);w.hidden=false;fq.focus();fq.select()};
+ const close=()=>{w.hidden=true;if(rv.q){rv.q='';applyFilter()}};
  tF.onclick=()=>mode(false);tR.onclick=()=>mode(true);x.onclick=close;open.onclick=()=>show(false);
  fq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();next()}};rq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();replaceOne()}};
  fq.oninput=()=>{msg.textContent='';undo.hidden=true};
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!w.hidden){e.preventDefault();close();return}
-  if(e.ctrlKey&&!$('review').hidden&&(e.key==='f'||e.key==='F'||e.key==='h'||e.key==='H')){e.preventDefault();show(e.key.toLowerCase()==='h')}
+  if(e.ctrlKey&&(e.key==='f'||e.key==='F'||e.key==='h'||e.key==='H')){e.preventDefault();show(e.key.toLowerCase()==='h')}
  });
- new MutationObserver(()=>{if($('review').hidden)w.hidden=true}).observe($('review'),{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>{if(!w.hidden)mode(false)}).observe($('review'),{attributes:true,attributeFilter:['hidden']});
 })();
 
 /* ---------- 24. 체크 두 개(확인·화자명)를 버튼 모양으로 맨 끝에 나란히 + 맨 위로 버튼 ---------- */
@@ -1784,7 +1785,7 @@ async function docText(f){
  }
  const sum=$('summary');if(!sum)return;
  const mb=make('button','📝 메모 살리기','outline');mb.type='button';mb.id='reviveMemo';mb.title='녹음 중 📝 메모에 짧게 적은 것을 그 시각 앞뒤 발언으로 완성된 문장으로 바꿔 요약란 아래에 붙입니다';mb.onclick=reviveMemos;
- const cb=make('button','📋 외부 AI용 복사','outline');cb.type='button';cb.id='copyForAI';cb.title='고른 요약 형식의 지시문과 스크립트를 한 번에 복사합니다 (Claude·ChatGPT에 붙여 넣기)';cb.onclick=copyForAI;
+ const cb=make('button','📋 AI용 복사','outline');cb.type='button';cb.id='copyForAI';cb.title='고른 요약 형식의 지시문과 스크립트를 한 번에 복사합니다 (Claude·ChatGPT에 붙여 넣기)';cb.onclick=copyForAI;
  sum.parentElement.append(mb,cb);
  window.dadamRevive=reviveMemos;window.dadamCopyForAI=copyForAI;
 })();
@@ -2093,7 +2094,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;let n=0;
   show('유튜브 챕터 (설명란에 붙여 넣기)',['※ 첫 줄은 00:00, 각 10초 이상, 3개 이상 — 유튜브 챕터 규칙에 맞췄어요. 제목은 많이 나온 낱말이라 다듬어 주세요.','',...out.map(c=>T(c.t)+' '+c.title)].join('\n'),p)}
 
  const bar=make('div',undefined,'tplchips');bar.style.marginTop='4px';
- for(const [t,tip,f] of [['📨 받는 사람별','참석자용 전체 · 불참자용 5줄 · 담당자별 할 일 메일',audience],['🔁 지난 회의 비교','지난 회의 할 일 → 끝난 일·남은 일·새로 생긴 일',compare],['✅ 검수','숫자·결정·담당·기한 4대 항목을 스크립트와 대조',check],['🎬 챕터','유튜브 설명란용 타임스탬프(00:00~)',chapters]]){
+ for(const [t,tip,f] of [['📨 받는 사람별','참석자용 전체 · 불참자용 5줄 · 담당자별 할 일 메일',audience],['🔁 지난 회의 비교','지난 회의 할 일 → 끝난 일·남은 일·새로 생긴 일',compare],['✅ 검수','숫자·결정·담당·기한 4대 항목을 스크립트와 대조',check]]){
   const b=make('button',t,'tplchip');b.type='button';b.title=tip;b.onclick=()=>Promise.resolve().then(f).catch(e=>st(e.message));bar.append(b)}
  sumBtn.after(bar);
 })();
@@ -2129,3 +2130,11 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;let n=0;
  btn.onclick=openList;
  (async()=>{for(let i=0;i<30&&!db;i++)await new Promise(r=>setTimeout(r,300));refresh().catch(()=>{})})();
 })();
+
+/* ---------- 53. 정리: 찾기·바꾸기는 오른쪽 떠 있는 막대(모든 화면), 요약 줄의 재검토는 위쪽 검토 도구에만, 읽어주기는 원음 재생과 겹쳐 숨김 ---------- */
+(()=>{const add=()=>{const d=$('sideDock'),t=d&&d.querySelector('.dktop');if(!t||t.querySelector('.dkfind'))return!!t;
+  const b=make('button','🔍','dkbtn dkfind');b.type='button';b.title='찾기·바꾸기 (Ctrl+F · Ctrl+H) — 바꾸기는 스크립트 검토 화면에서';b.onclick=()=>window.dadamFind&&window.dadamFind(false);t.append(b);return true};
+ if(!add()){let n=0;const iv=setInterval(()=>{if(add()||++n>20)clearInterval(iv)},300)}
+ const st=document.createElement('style');st.textContent='.top-actions:has(>#summary){flex-wrap:wrap;gap:4px}.top-actions:has(>#summary)>*{flex:none}.top-actions:has(>#summary) button{padding:6px 8px;white-space:nowrap}#recheck{display:none!important}#ttsBtn,.ttsRate,.ttsgroup label:has(.ttsWho){display:none!important}';document.head.append(st)})();
+/* 요약 형식 칩 이름을 짧게 (한 줄에 들어가게, 내용은 그대로) */
+(()=>{const short=()=>{for(const b of document.querySelectorAll('.tplchips button'))if(b.textContent==='대면조사 회의록'){b.textContent='대면조사';b.title=b.title||'대면조사 회의록'}};short();new MutationObserver(short).observe(document.body,{childList:true,subtree:true})})();
