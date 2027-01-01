@@ -32,6 +32,7 @@ async function keyState(k){const c=keyCheck.get(k);if(c&&Date.now()-c.t<600000)r
  try{const r=await fetch(base+'models?pageSize=1',{headers:{'x-goog-api-key':k}});if([400,401,403].includes(r.status))v='bad'}catch(e){v='offline'}
  keyCheck.set(k,{v,t:Date.now()});return v}
 window.dadamUseAI=async(what='이 작업')=>{
+ if(window.dadamPcAI?.on())return false; // 「내 PC AI」를 고르면 외부 AI를 묻지 않고 이 PC 안에서만 처리
  const k=$('geminiKey')?.value.trim();
  const askKey=async msg=>{if(window.__aiNo)return false;
   if(await ask(msg+'\n\n· 예(YES): 관리 화면에서 API 키를 입력합니다 (입력 후 다시 누르세요)\n· 아니오(NO): 이 PC의 로컬 AI 방식으로 바로 처리합니다','예(YES)','아니오(NO)')){show('admin');openGeminiDialog();setTimeout(()=>$('geminiKey')?.focus(),60);return null}
@@ -1620,12 +1621,18 @@ async function docText(f){
   sec('원음과 대조할 숫자',S.filter(s=>/\d/.test(s.text)||AMT.test(s.text)).slice(0,20).map(L));
   return out.join('\n');
  }
+ let pcBusy=false;
+ const digitLines=p=>segsOf(p).filter(s=>/\d|[일이삼사오육칠팔구십백천]+\s*(?:억|만)\s*원/.test(s.text)).slice(0,40).map(s=>'- ('+fmt(s.start)+') '+nm(p,s)+': '+(s.text.length>140?s.text.slice(0,140)+'…':s.text)).join('\n');
  async function tplSummary(k){
   const p=current;if(!p)return;const st=t=>status('summaryStatus',t);
   if(!segsOf(p).length)return st('요약할 스크립트가 없습니다.');
   const heads=k==='custom'?customHeads():TPL[k].heads;
   const put=async(r,msg)=>{if(current!==p)return;const mm=String(p.notes||'').match(/\n*■ 메모 정리 \([^)]*\)[\s\S]*$/);p.notes=r+(mm?'\n\n'+mm[0].trim():'');$('notes').value=p.notes;await save(p);writeScript(p);st(msg)}; // 메모 정리는 남긴다
-  {const u=await hasKey('요약');if(u===null)return st('API 키를 입력한 뒤 「AI 요약」을 다시 누르세요.');if(!u)return put(localTpl(p,k),TPL[k].name+' 완료 (내 PC 자동 정리 · Gemini 키 연결 + 「AI 모델 사용」을 켜면 문장으로 정리합니다)');}
+  {const u=await hasKey('요약');if(u===null)return st('API 키를 입력한 뒤 「AI 요약」을 다시 누르세요.');if(!u){const pc=window.dadamPcAI;
+   if(pc?.on()){if(pcBusy)return st('내 PC AI가 이미 정리하는 중입니다.');pcBusy=true;sumBtn.disabled=true;
+    try{const src=transcript(),r=await pc.summary(t=>tplPrompt(p,k,t),src,digitLines(p),st);if(current!==p)return st('회의가 바뀌어 결과를 넣지 않았습니다.');return await put(r,TPL[k].name+' 완료 (내 PC AI · 외부 전송 없음 · 근거 시각을 원음과 대조해 주세요)')}
+    catch(e){return put(localTpl(p,k),'내 PC AI 실패: '+pc.why(e)+' → 원문 문장 고르기로 정리했습니다.')}finally{pcBusy=false;sumBtn.disabled=false}}
+   return put(localTpl(p,k),TPL[k].name+' 완료 (내 PC 자동 정리 · 관리에서 「내 PC AI」나 Gemini를 연결하면 문장으로 정리합니다)')}}
   try{await geminiReady('Google Gemini에 현재 스크립트(글자)를 보내 「'+TPL[k].name+'」 형식으로 정리할까요? 기밀 자료는 보내지 마세요.')}catch(e){return st(e.message)}
   st('「'+TPL[k].name+'」 정리 중…');
   const prompt=tplPrompt(p,k);
@@ -1664,8 +1671,13 @@ async function docText(f){
   const sc=S.map(s=>({s,v:(re&&re.test(s.text)?3:0)+toks.reduce((a,w)=>a+(s.text.includes(w)?2:0),0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v||a.s.start-b.s.start).slice(0,6).sort((a,b)=>a.s.start-b.s.start);
   return sc.length?'관련 발언 '+sc.length+'곳 (내 PC에서 찾음 · 원문 그대로):\n'+sc.map(x=>'['+fmt(x.s.start)+'] '+nm(p,x.s)+': '+x.s.text).join('\n'):'관련 발언을 찾지 못했습니다. 다른 낱말로 물어보세요.';
  }
+ // 긴 회의에서 질문과 관련된 발언과 그 앞뒤만 모은다
+ const nearText=(p,q,la)=>{const S=segsOf(p),t=new Set((la.match(/\[[\d:]+\]/g)||[]).map(x=>x.slice(1,-1))),keep=new Set();S.forEach((s,i)=>{if(t.has(fmt(s.start)))for(let j=Math.max(0,i-3);j<=Math.min(S.length-1,i+4);j++)keep.add(j)});const o=(keep.size?[...keep].sort((a,b)=>a-b).map(i=>S[i]):S);return o.map(s=>fmt(s.start)+' '+nm(p,s)+': '+s.text).join('\n\n')};
  ask.onkeydown=async e=>{if(e.key!=='Enter')return;e.preventDefault();const q=ask.value.trim(),p=current;if(!q||!p)return;ans.hidden=false;
-  {const u=await hasKey('질문');if(u===null){ans.textContent='API 키를 입력한 뒤 다시 질문하세요.';return}if(!u){linkTimes(ans,localAnswer(p,q));return}}
+  {const u=await hasKey('질문');if(u===null){ans.textContent='API 키를 입력한 뒤 다시 질문하세요.';return}if(!u){const la=localAnswer(p,q),pc=window.dadamPcAI;if(!pc?.on()){linkTimes(ans,la);return}
+   ans.textContent='내 PC AI가 답 찾는 중…';
+   try{const src=transcript(),r=await pc.answer(q,src,nearText(p,q,la)),bad=pc.check(r,src);if(current===p)linkTimes(ans,'내 PC AI 답 (외부 전송 없음 · 근거 시각을 눌러 확인):\n'+r+(bad.length?'\n⚠ 확인 필요\n'+bad.join('\n'):''))}
+   catch(x){if(current===p)linkTimes(ans,'내 PC AI 실패: '+pc.why(x)+'\n'+la)}return}}
   try{await geminiReady('질문과 현재 스크립트(글자)를 Google Gemini에 보내 답을 받을까요? 기밀 자료는 보내지 마세요.')}catch(x){linkTimes(ans,localAnswer(p,q));return}
   ans.textContent='답 찾는 중…';
   try{const r=await geminiCall([{text:'아래 회의 스크립트만 근거로 질문에 한국어로 짧게 답하세요. 스크립트에 없으면 "스크립트에 없음"이라고 하세요. 근거가 된 발언의 시각을 문장마다 [mm:ss]로 붙이세요. 금액·숫자는 스크립트 표기 그대로.\n질문: '+q+'\n\n'+transcript()}],{temperature:0});if(current===p)linkTimes(ans,'Gemini 답 (근거 시각을 눌러 원음 확인):\n'+r)}

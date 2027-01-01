@@ -921,3 +921,6 @@ html.cvon,html.cvon body{overflow:hidden}
 @media(max-width:380px){#cover .cvdl,#cover .cvweb{font-size:14px;padding:9px 13px}}
 @media(max-height:620px){#cover{--r:104px;gap:6px}#cover .cvrec{gap:5px}#cover .cvrec b{font-size:18px}}
 @media(max-width:350px){#cover .cvdl,#cover .cvweb{font-size:13px;padding:9px 12px}#cover{padding-left:44px;padding-right:10px}#cover .cvgrid{gap:6px}#cover .cvtop img{right:6px;width:54px}#cover .cvgrid button{padding:0 7px;gap:5px;font-size:14px}#cover .cvgrid img,#cover .cvgrid svg{width:30px;height:30px}}
+
+/* 내 PC AI 안내 */
+.pcdlg p{margin:8px 0 4px;font-size:13px}.pcdlg .pcmsg{color:#b25e09;font-weight:600}.pccmd{display:flex;gap:6px;align-items:center}.pccmd code{flex:1;min-width:0;padding:6px 8px;background:#f5f2ee;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
