@@ -1206,7 +1206,7 @@ for(const sec of document.querySelectorAll('section.media')){
 })();
 
 /* ---------- 37. 웹판 전용: 미디어 스튜디오(DADAM2) 바로가기 ---------- */
-(()=>{if(isApp||$('da2Link'))return;const a=document.createElement('a');a.id='da2Link';a.className='da2';a.href='./DADAM2/';a.target='_blank';a.rel='noopener';a.textContent='DA2';a.title='미디어 스튜디오 열기 (새 탭)';($('sideDock')||$('nav-admin').parentElement).append(a)})();
+(()=>{if(isApp||$('da2Link'))return;const a=document.createElement('a');a.id='da2Link';a.className='da2';a.href='./DADAM2/';a.target='_blank';a.rel='noopener';a.textContent='DA2';a.title='미디어 스튜디오: 영상·음성·문서 변환 (새 탭)';($('sideDock')||$('nav-admin').parentElement).append(a)})();
 
 /* ---------- 38. 회의실 정확도(PC판): 녹음 후 자동 정밀 변환 + 화자 정리 + 마이크 고르기 ---------- */
 (()=>{
