@@ -32,7 +32,6 @@ async function keyState(k){const c=keyCheck.get(k);if(c&&Date.now()-c.t<600000)r
  try{const r=await fetch(base+'models?pageSize=1',{headers:{'x-goog-api-key':k}});if([400,401,403].includes(r.status))v='bad'}catch(e){v='offline'}
  keyCheck.set(k,{v,t:Date.now()});return v}
 window.dadamUseAI=async(what='이 작업')=>{
- if(window.dadamPcAI?.on())return false; // 「내 PC AI」를 고르면 외부 AI를 묻지 않고 이 PC 안에서만 처리
  const k=$('geminiKey')?.value.trim();
  const askKey=async msg=>{if(window.__aiNo)return false;
   if(await ask(msg+'\n\n· 예(YES): 관리 화면에서 API 키를 입력합니다 (입력 후 다시 누르세요)\n· 아니오(NO): 이 PC의 로컬 AI 방식으로 바로 처리합니다','예(YES)','아니오(NO)')){show('admin');openGeminiDialog();setTimeout(()=>$('geminiKey')?.focus(),60);return null}
@@ -1606,6 +1605,19 @@ async function docText(f){
   sel.after(chips);paintC();
   sumBtn.onclick=()=>tplSummary(sel.value);
  }
+ // 할 일 표: 발언에서 담당·기한을 찾아 적고, 분명하지 않으면 「확인 필요」 (이 PC 안에서만 · 추측하지 않음)
+ const D_WHEN=/(?:(?:\d{4}년\s*)?\d{1,2}\s*월\s*(?:\d{1,2}\s*일|초|중순|말)|\d{1,2}\s*일(?=\s*(?:까지|전|안|오전|오후|중))|(?:다음|이번|차)\s*주(?:\s*[월화수목금토일]요일)?|[월화수목금토일]요일|오늘|내일|모레|(?:이번\s*달|다음\s*달|월|분기|연)\s*말)(?:\s*(?:오전|오후)?\s*\d{1,2}\s*시)?(?:\s*(?:까지|전까지|안에|중으로|이내))?/;
+ const T_SELF=/(?:하겠습니다|드리겠습니다|드릴게요|할게요|하겠어요|보겠습니다|올리겠습니다|보내겠습니다|제출하겠|확인하겠|전달하겠|준비하겠|정리하겠)/,T_REQ=/(?:해|보내|제출해|확인해|정리해|준비해|알려|전달해)\s*(?:주세요|주십시오|주시기|주시면|주셔야)|바랍니다|부탁드|제출\s*요청|하셔야/;
+ function todoRows(p){
+  const names=[...new Set([...ctxTerms(p.context).map(x=>x.replace(/\s*(?:대표|이사|부장|차장|과장|대리|주임|팀장|회계사|선임|책임|조사역)?님?$/,'')),...p.speakers.map(x=>x.name).filter(n=>!/^(?:질의자|답변자|발언자|화자|확인필요|미지정|[QA]\d*$)/.test(n))])].filter(n=>/^[가-힣]{2,4}$/.test(n));
+  const rows=[],seen=new Set();
+  for(const s of segsOf(p))for(const t of s.text.split(/(?<=[.!?。])\s+/)){const self=T_SELF.test(t),req=T_REQ.test(t);if(!self&&!req)continue;if(/검토해\s?보겠습니다만|시작하겠습니다|마치겠습니다|질문\s*드리겠|말씀\s*드리겠|여쭤\s*보겠|소개하겠|설명\s*드리겠/.test(t))continue;
+   const key=t.replace(/\s/g,'');if(seen.has(key))continue;seen.add(key);
+   const named=names.find(n=>new RegExp(n+'\\s*(?:대표|이사|부장|차장|과장|대리|주임|팀장|회계사|선임|책임|조사역)?님?(?:이|가|께서|은|는|,)').test(t));
+   const who=named||(self?nm(p,s):'확인 필요'),when=(t.match(D_WHEN)||[''])[0].trim()||'확인 필요';
+   rows.push('| '+(t.length>70?t.slice(0,70)+'…':t).replace(/\|/g,'/')+' | '+who+' | '+when+' | '+fmt(s.start)+' |');if(rows.length>=20)return rows}
+  return rows}
+ const todoTable=p=>{const r=todoRows(p);return r.length?['| 할 일 | 담당 | 기한 | 시각 |',...r]:[]};
  function localTpl(p,k){ // Gemini 없이: 스크립트 원문 문장을 항목별로 골라 붙인다 (요약문을 지어내지 않음)
   const S=segsOf(p),L=s=>'- ('+fmt(s.start)+') '+nm(p,s)+': '+(s.text.length>140?s.text.slice(0,140)+'…':s.text)+((s.lp??0)<-0.8?' (?)':'');
   const pick=(re,n)=>S.filter(s=>re.test(s.text)).slice(0,n).map(L);
@@ -1615,24 +1627,18 @@ async function docText(f){
   const out=['['+TPL[k].name+' · 내 PC 자동 정리: 스크립트 원문 문장을 항목별로 골랐습니다. 원음과 대조해 주세요]',''];
   const sec=(h,arr)=>{out.push('■ '+h);out.push(...(arr.length?arr:['- (해당 발언을 찾지 못함)']));out.push('')};
   if(k==='qa'){sec('문답',qa);sec('추가 확인',pick(/모르겠|확인해\s?보|추후|나중에|자료를 보고/,10))}
-  else if(k==='inspect'){sec('조사 개요',['- 제목: '+p.title,'- 참석자: '+(p.context||p.speakers.map(x=>x.name).join(', '))]);sec('확인된 사실관계(금액·날짜)',pick(AMT,15));sec('회사 소명 요지',S.filter(s=>!isQuestion(s.text)&&/때문|이유|사실|당시|관행|계약|판단/.test(s.text)).slice(0,10).map(L));sec('추가 요청자료',pick(/자료|증빙|계약서|내역|명세|제출/,12));sec('제출기한·후속 일정',pick(DUE,10));sec('검토 의견(쟁점)',['- 주요 용어: '+kw.join(', ')])}
+  else if(k==='inspect'){sec('조사 개요',['- 제목: '+p.title,'- 참석자: '+(p.context||p.speakers.map(x=>x.name).join(', '))]);sec('확인된 사실관계(금액·날짜)',pick(AMT,15));sec('회사 소명 요지',S.filter(s=>!isQuestion(s.text)&&/때문|이유|사실|당시|관행|계약|판단/.test(s.text)).slice(0,10).map(L));sec('추가 요청자료',pick(/자료|증빙|계약서|내역|명세|제출/,12));{const t=todoTable(p);sec('제출기한·후속 일정',t.length?t:pick(DUE,10))}sec('검토 의견(쟁점)',['- 주요 용어: '+kw.join(', ')])}
   else if(k==='custom'){const hs=customHeads();for(const h of hs)sec(h,[]);out.push('※ 나만의 템플릿은 Gemini 키가 있을 때 항목별 문장으로 채웁니다. 지금은 아래 핵심 문장을 참고하세요.','');sec('금액·숫자',pick(AMT,10));sec('결정·요청',pick(new RegExp(DEC.source+'|'+TODO.source),10))}
-  else{sec('주요 주제',kw.length?['- '+kw.join(', ')]:[]);sec('결정사항',pick(DEC,10));sec('할 일 (담당·기한은 원문 확인 필요)',pick(TODO,12));sec('다음 안건',pick(/다음\s*(?:회의|번\s|시간에)|차기|다음에\s*(?:다시|논의|보)|추후\s*논의/,8));sec('보류·추가 확인',pick(/추후|나중에|보류|다시\s*논의|확인해\s?보/,8))}
+  else{sec('주요 주제',kw.length?['- '+kw.join(', ')]:[]);sec('결정사항',pick(DEC,10));{const t=todoTable(p);sec('할 일',t.length?t:pick(TODO,12))}sec('다음 안건',pick(/다음\s*(?:회의|번\s|시간에)|차기|다음에\s*(?:다시|논의|보)|추후\s*논의/,8));sec('보류·추가 확인',pick(/추후|나중에|보류|다시\s*논의|확인해\s?보/,8))}
   sec('원음과 대조할 숫자',S.filter(s=>/\d/.test(s.text)||AMT.test(s.text)).slice(0,20).map(L));
   return out.join('\n');
  }
- let pcBusy=false;
- const digitLines=p=>segsOf(p).filter(s=>/\d|[일이삼사오육칠팔구십백천]+\s*(?:억|만)\s*원/.test(s.text)).slice(0,40).map(s=>'- ('+fmt(s.start)+') '+nm(p,s)+': '+(s.text.length>140?s.text.slice(0,140)+'…':s.text)).join('\n');
  async function tplSummary(k){
   const p=current;if(!p)return;const st=t=>status('summaryStatus',t);
   if(!segsOf(p).length)return st('요약할 스크립트가 없습니다.');
   const heads=k==='custom'?customHeads():TPL[k].heads;
   const put=async(r,msg)=>{if(current!==p)return;const mm=String(p.notes||'').match(/\n*■ 메모 정리 \([^)]*\)[\s\S]*$/);p.notes=r+(mm?'\n\n'+mm[0].trim():'');$('notes').value=p.notes;await save(p);writeScript(p);st(msg)}; // 메모 정리는 남긴다
-  {const u=await hasKey('요약');if(u===null)return st('API 키를 입력한 뒤 「AI 요약」을 다시 누르세요.');if(!u){const pc=window.dadamPcAI;
-   if(pc?.on()){if(pcBusy)return st('내 PC AI가 이미 정리하는 중입니다.');pcBusy=true;sumBtn.disabled=true;
-    try{const src=transcript(),r=await pc.summary(t=>tplPrompt(p,k,t),src,digitLines(p),st);if(current!==p)return st('회의가 바뀌어 결과를 넣지 않았습니다.');return await put(r,TPL[k].name+' 완료 (내 PC AI · 외부 전송 없음 · 근거 시각을 원음과 대조해 주세요)')}
-    catch(e){return put(localTpl(p,k),'내 PC AI 실패: '+pc.why(e)+' → 원문 문장 고르기로 정리했습니다.')}finally{pcBusy=false;sumBtn.disabled=false}}
-   return put(localTpl(p,k),TPL[k].name+' 완료 (내 PC 자동 정리 · 관리에서 「내 PC AI」나 Gemini를 연결하면 문장으로 정리합니다)')}}
+  {const u=await hasKey('요약');if(u===null)return st('API 키를 입력한 뒤 「AI 요약」을 다시 누르세요.');if(!u)return put(localTpl(p,k),TPL[k].name+' 완료 (내 PC 자동 정리 · Gemini 키 연결 + 「AI 모델 사용」을 켜면 문장으로 정리합니다)');}
   try{await geminiReady('Google Gemini에 현재 스크립트(글자)를 보내 「'+TPL[k].name+'」 형식으로 정리할까요? 기밀 자료는 보내지 마세요.')}catch(e){return st(e.message)}
   st('「'+TPL[k].name+'」 정리 중…');
   const prompt=tplPrompt(p,k);
@@ -1671,13 +1677,8 @@ async function docText(f){
   const sc=S.map(s=>({s,v:(re&&re.test(s.text)?3:0)+toks.reduce((a,w)=>a+(s.text.includes(w)?2:0),0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v||a.s.start-b.s.start).slice(0,6).sort((a,b)=>a.s.start-b.s.start);
   return sc.length?'관련 발언 '+sc.length+'곳 (내 PC에서 찾음 · 원문 그대로):\n'+sc.map(x=>'['+fmt(x.s.start)+'] '+nm(p,x.s)+': '+x.s.text).join('\n'):'관련 발언을 찾지 못했습니다. 다른 낱말로 물어보세요.';
  }
- // 긴 회의에서 질문과 관련된 발언과 그 앞뒤만 모은다
- const nearText=(p,q,la)=>{const S=segsOf(p),t=new Set((la.match(/\[[\d:]+\]/g)||[]).map(x=>x.slice(1,-1))),keep=new Set();S.forEach((s,i)=>{if(t.has(fmt(s.start)))for(let j=Math.max(0,i-3);j<=Math.min(S.length-1,i+4);j++)keep.add(j)});const o=(keep.size?[...keep].sort((a,b)=>a-b).map(i=>S[i]):S);return o.map(s=>fmt(s.start)+' '+nm(p,s)+': '+s.text).join('\n\n')};
  ask.onkeydown=async e=>{if(e.key!=='Enter')return;e.preventDefault();const q=ask.value.trim(),p=current;if(!q||!p)return;ans.hidden=false;
-  {const u=await hasKey('질문');if(u===null){ans.textContent='API 키를 입력한 뒤 다시 질문하세요.';return}if(!u){const la=localAnswer(p,q),pc=window.dadamPcAI;if(!pc?.on()){linkTimes(ans,la);return}
-   ans.textContent='내 PC AI가 답 찾는 중…';
-   try{const src=transcript(),r=await pc.answer(q,src,nearText(p,q,la)),bad=pc.check(r,src);if(current===p)linkTimes(ans,'내 PC AI 답 (외부 전송 없음 · 근거 시각을 눌러 확인):\n'+r+(bad.length?'\n⚠ 확인 필요\n'+bad.join('\n'):''))}
-   catch(x){if(current===p)linkTimes(ans,'내 PC AI 실패: '+pc.why(x)+'\n'+la)}return}}
+  {const u=await hasKey('질문');if(u===null){ans.textContent='API 키를 입력한 뒤 다시 질문하세요.';return}if(!u){linkTimes(ans,localAnswer(p,q));return}}
   try{await geminiReady('질문과 현재 스크립트(글자)를 Google Gemini에 보내 답을 받을까요? 기밀 자료는 보내지 마세요.')}catch(x){linkTimes(ans,localAnswer(p,q));return}
   ans.textContent='답 찾는 중…';
   try{const r=await geminiCall([{text:'아래 회의 스크립트만 근거로 질문에 한국어로 짧게 답하세요. 스크립트에 없으면 "스크립트에 없음"이라고 하세요. 근거가 된 발언의 시각을 문장마다 [mm:ss]로 붙이세요. 금액·숫자는 스크립트 표기 그대로.\n질문: '+q+'\n\n'+transcript()}],{temperature:0});if(current===p)linkTimes(ans,'Gemini 답 (근거 시각을 눌러 원음 확인):\n'+r)}
